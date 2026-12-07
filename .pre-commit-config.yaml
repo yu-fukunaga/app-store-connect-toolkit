@@ -1,0 +1,39 @@
+default_install_hook_types: [pre-commit, pre-push]
+default_stages: [pre-commit]
+
+repos:
+  - repo: https://github.com/yu-fukunaga/pre-commit-hooks
+    rev: v0.1.0
+    hooks:
+      - id: pre-publish-review
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-added-large-files
+      - id: check-merge-conflict
+
+  - repo: local
+    hooks:
+      - id: gitleaks
+        name: gitleaks
+        entry: make gitleaks
+        language: system
+        pass_filenames: false
+
+      - id: lint
+        name: lint
+        entry: make lint
+        language: system
+        files: \.go$|^go\.(mod|sum)$|^Dockerfile\.tools$
+        pass_filenames: false
+
+      - id: vulncheck
+        name: vulncheck
+        entry: make vulncheck
+        language: system
+        files: \.go$|^go\.(mod|sum)$
+        pass_filenames: false
