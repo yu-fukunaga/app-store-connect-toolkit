@@ -1,0 +1,3 @@
+# This image is never built or run.
+# It only pins the golangci-lint version so Dependabot (docker ecosystem) can update it.
+FROM golangci/golangci-lint:v2.15.0
