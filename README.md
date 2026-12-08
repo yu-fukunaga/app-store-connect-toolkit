@@ -1,5 +1,9 @@
 # app-store-connect-toolkit
 
+[![CI](https://github.com/yu-fukunaga/app-store-connect-toolkit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/yu-fukunaga/app-store-connect-toolkit/actions/workflows/ci.yml)
+[![Vulncheck](https://github.com/yu-fukunaga/app-store-connect-toolkit/actions/workflows/vulncheck.yml/badge.svg)](https://github.com/yu-fukunaga/app-store-connect-toolkit/actions/workflows/vulncheck.yml)
+[![CodeQL](https://github.com/yu-fukunaga/app-store-connect-toolkit/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/yu-fukunaga/app-store-connect-toolkit/actions/workflows/github-code-scanning/codeql)
+
 One Go binary, `asc`, that is both a CLI and an MCP server.
 Right now it only contains a sample `echo` tool to check the plumbing.
 
