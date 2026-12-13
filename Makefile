@@ -1,4 +1,4 @@
-.PHONY: help build install test vet fmt clean setup lint vulncheck gitleaks gitleaks/git gitleaks/dir gitleaks/all pre-commit/install pre-commit/run upgrade-tools
+.PHONY: help install test fmt clean setup lint vulncheck gitleaks gitleaks/git gitleaks/dir gitleaks/all pre-commit/install pre-commit/run upgrade-tools
 
 # The golangci-lint version is pinned in ./Dockerfile.tools (Dependabot updates it).
 GOLANGCI_LINT_VERSION := $(shell sed -n 's/^FROM golangci\/golangci-lint:\(v[^ ]*\).*/\1/p' Dockerfile.tools)
@@ -7,17 +7,11 @@ GOLANGCI_LINT := $(CURDIR)/bin/golangci-lint
 help: ## Show this help
 	@grep -E '^[a-z0-9_/-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-20s %s\n", $$1, $$2}'
 
-build: ## Build ./bin/asc
-	go build -o bin/asc ./cmd/asc
-
 install: ## Install asc to ~/go/bin (what Claude runs)
 	go install ./cmd/asc
 
 test: ## Run tests
 	go test ./...
-
-vet: ## Run go vet
-	go vet ./...
 
 fmt: ## Format code
 	gofmt -w .

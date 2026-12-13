@@ -57,7 +57,6 @@ Then ask Claude to run `auth_status`. 1Password may ask for Touch ID on the firs
 
 | Command | What it does |
 | --- | --- |
-| `make build` | Build `./bin/asc` |
 | `make test` | Run tests |
 | `make lint` | Run golangci-lint with gosec (installed into `./bin`) |
 | `make vulncheck` | Run govulncheck |
