@@ -1,0 +1,32 @@
+name: Release
+on:
+  push:
+    branches: [main]
+  issue_comment:
+    types: [created]
+permissions: {}
+jobs:
+  prepare:
+    if: github.event_name == 'push'
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+    uses: yu-fukunaga/release-workflows/.github/workflows/prepare-issue.yml@285c016207ea25bc5c3ed9a46b2ee272c9ff38e5 # v0.1.0
+    with:
+      paths: &paths |
+        :(exclude)README.md
+        :(exclude).github
+        :(exclude)Makefile
+        :(exclude)Dockerfile.tools
+        :(exclude).pre-commit-config.yaml
+        :(exclude).gitignore
+  publish:
+    if: github.event_name == 'issue_comment'
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: read
+    uses: yu-fukunaga/release-workflows/.github/workflows/create-release.yml@285c016207ea25bc5c3ed9a46b2ee272c9ff38e5 # v0.1.0
+    with:
+      paths: *paths

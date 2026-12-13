@@ -12,3 +12,7 @@ updates:
     directory: /
     schedule:
       interval: daily
+    groups:
+      release-workflows:
+        patterns:
+          - "yu-fukunaga/release-workflows*"
