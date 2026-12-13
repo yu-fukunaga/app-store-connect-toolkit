@@ -21,3 +21,9 @@ updates:
       release-workflows:
         patterns:
           - "yu-fukunaga/release-workflows*"
+    # Wait 3 days before taking a new release (Dependabot's default), except
+    # for our own repositories, which we release ourselves.
+    cooldown:
+      default-days: 3
+      exclude:
+        - "yu-fukunaga/*"
