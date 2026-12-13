@@ -6,6 +6,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/yu-fukunaga/app-store-connect-toolkit/internal/ascapi"
 	"github.com/yu-fukunaga/app-store-connect-toolkit/internal/echo"
 )
 
@@ -22,13 +23,25 @@ type EchoOutput struct {
 	Text string `json:"text" jsonschema:"the echoed text"`
 }
 
+// Config is what the server is built from. The caller (cmd/asc) decides how
+// the API client gets its credentials; this package never reads the
+// environment or knows where keys are kept.
+type Config struct {
+	Version string
+	// ASC is the App Store Connect client, or nil when it is not configured.
+	ASC *ascapi.Client
+	// ASCUnavailable says why ASC is nil. Tools that need the API return it,
+	// so the server still starts and the other tools keep working.
+	ASCUnavailable error
+}
+
 // New builds the MCP server with all tools registered.
-func New(version string) *mcp.Server {
+func New(cfg Config) *mcp.Server {
 	s := mcp.NewServer(&mcp.Implementation{
 		Name:        "asc",
 		Title:       "App Store Connect",
 		Description: "Read App Store Connect and Xcode Cloud data.",
-		Version:     version,
+		Version:     cfg.Version,
 	}, nil)
 
 	mcp.AddTool(s, &mcp.Tool{
@@ -39,11 +52,13 @@ func New(version string) *mcp.Server {
 		return nil, EchoOutput{Text: echo.Echo(in.Text, in.Upper)}, nil
 	})
 
+	addAuthStatus(s, cfg)
+
 	return s
 }
 
 // Serve runs the server over stdio until the client disconnects or ctx ends.
 // stdout carries the protocol, so never print anything else to it.
-func Serve(ctx context.Context, version string) error {
-	return New(version).Run(ctx, &mcp.StdioTransport{})
+func Serve(ctx context.Context, cfg Config) error {
+	return New(cfg).Run(ctx, &mcp.StdioTransport{})
 }

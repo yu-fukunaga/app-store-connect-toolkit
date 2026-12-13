@@ -3,6 +3,9 @@ package mcpserver
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -12,10 +15,16 @@ import (
 // test exercises the same JSON-RPC path Claude uses.
 func connect(t *testing.T) *mcp.ClientSession {
 	t.Helper()
+	return connectWith(t, Config{Version: "test"})
+}
+
+// connectWith is connect with a chosen Config.
+func connectWith(t *testing.T, cfg Config) *mcp.ClientSession {
+	t.Helper()
 	ctx := context.Background()
 	serverT, clientT := mcp.NewInMemoryTransports()
 
-	ss, err := New("test").Connect(ctx, serverT, nil)
+	ss, err := New(cfg).Connect(ctx, serverT, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,8 +51,8 @@ func TestListTools(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(res.Tools) != 1 || res.Tools[0].Name != "echo" {
-		t.Fatalf("unexpected tools: %+v", res.Tools)
+	if names := toolNames(res.Tools); names != "auth_status,echo" {
+		t.Fatalf("tools = %s", names)
 	}
 }
 
@@ -88,5 +97,30 @@ func TestEchoRejectsMissingText(t *testing.T) {
 	}
 	if !res.IsError {
 		t.Fatal("expected IsError for missing required 'text'")
+	}
+}
+
+// toolNames lists the tool names, sorted, joined with commas.
+func toolNames(tools []*mcp.Tool) string {
+	names := make([]string, 0, len(tools))
+	for _, tool := range tools {
+		names = append(names, tool.Name)
+	}
+	slices.Sort(names)
+	return strings.Join(names, ",")
+}
+
+func TestAuthStatusWithoutConfig(t *testing.T) {
+	cfg := Config{Version: "test", ASCUnavailable: errors.New("credentials not configured")}
+	res, err := connectWith(t, cfg).CallTool(context.Background(), &mcp.CallToolParams{Name: "auth_status"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !res.IsError {
+		t.Fatal("want a tool error when the API is not configured")
+	}
+	text := res.Content[0].(*mcp.TextContent).Text
+	if !strings.Contains(text, "credentials not configured") {
+		t.Fatalf("the reason was not passed on: %q", text)
 	}
 }
