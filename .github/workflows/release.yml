@@ -12,7 +12,7 @@ jobs:
       contents: read
       issues: write
       pull-requests: read
-    uses: yu-fukunaga/release-workflows/.github/workflows/prepare-issue.yml@285c016207ea25bc5c3ed9a46b2ee272c9ff38e5 # v0.1.0
+    uses: yu-fukunaga/release-workflows/.github/workflows/prepare-issue.yml@059a174d70e273d7f537ed35bddbf0cc30b8ebb8 # v0.2.0
     with:
       paths: &paths |
         :(exclude)README.md
@@ -27,6 +27,6 @@ jobs:
       contents: write
       issues: write
       pull-requests: read
-    uses: yu-fukunaga/release-workflows/.github/workflows/create-release.yml@285c016207ea25bc5c3ed9a46b2ee272c9ff38e5 # v0.1.0
+    uses: yu-fukunaga/release-workflows/.github/workflows/create-release.yml@059a174d70e273d7f537ed35bddbf0cc30b8ebb8 # v0.2.0
     with:
       paths: *paths
