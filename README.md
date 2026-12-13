@@ -5,12 +5,14 @@
 [![CodeQL](https://github.com/yu-fukunaga/app-store-connect-toolkit/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/yu-fukunaga/app-store-connect-toolkit/actions/workflows/github-code-scanning/codeql)
 
 One Go binary, `asc`, that is both a CLI and an MCP server.
-Right now it only contains a sample `echo` tool to check the plumbing.
+The MCP server calls the App Store Connect API; the CLI does not.
+Right now the tools are `echo` (a sample) and `auth_status` (checks the API key).
 
 ## Requirements
 
 - Go (version in `go.mod`)
 - [pre-commit](https://pre-commit.com/) and [gitleaks](https://github.com/gitleaks/gitleaks): `brew install pre-commit gitleaks`
+- [1Password CLI](https://developer.1password.com/docs/cli/) (`op`) with the desktop app integration turned on
 
 ## Setup
 
@@ -28,11 +30,26 @@ asc echo --upper hello   # CLI
 asc mcp                  # MCP server over stdio (Claude starts this)
 ```
 
+## API key
+
+1. In App Store Connect, go to Users and Access → Integrations → App Store Connect API → Team Keys and create a key with the lowest role that is enough (for example Developer). The `.p8` can be downloaded only once.
+2. In 1Password, create one item with:
+   - a text field labelled `Key ID`
+   - a text field labelled `Issuer ID`
+   - the `.p8` as its only `.p8` attachment (any file name)
+3. Delete the downloaded `.p8`.
+4. Copy the item's ID (Copy Item UUID in the app, or `op item list`).
+
+The private key never leaves 1Password except while a token is signed: `asc` reads it with `op read`, signs a JWT that lasts 19 minutes, and clears it. Tokens are kept in memory only and re-signed shortly before they expire.
+
 ## Register with Claude Code
 
 ```sh
-claude mcp add --scope user AppStoreConnect -- "$HOME/go/bin/asc" mcp
+claude mcp add --scope user AppStoreConnect -e ASC_OP_ITEM_ID=<item ID> -- "$HOME/go/bin/asc" mcp
 ```
+
+Put the server name before `-e`: `-e` takes every following `KEY=value`. The item ID is not a secret.
+Then ask Claude to run `auth_status`. 1Password may ask for Touch ID on the first call.
 
 ## Development
 
@@ -63,8 +80,10 @@ claude mcp add --scope user AppStoreConnect -- "$HOME/go/bin/asc" mcp
 
 | Path | Role |
 | --- | --- |
-| `cmd/asc` | Entry point: `echo`, `mcp`, `version` |
+| `cmd/asc` | Entry point: `echo`, `mcp`, `version`. Wires the parts: reads `ASC_OP_ITEM_ID` and turns the 1Password item into API credentials |
 | `internal/echo` | Logic shared by the CLI and the MCP tool |
-| `internal/mcpserver` | MCP tool definitions (official Go SDK) |
+| `internal/ascapi` | App Store Connect API client: ES256 JWT signing (standard library only) and token reuse. Takes a credentials loader; knows nothing about 1Password or the environment |
+| `internal/onepassword` | Generic 1Password CLI (`op`) wrapper: read an item, read a secret |
+| `internal/mcpserver` | MCP tool definitions (official Go SDK). Gets the API client from `cmd/asc` |
 
 On the stdio transport, stdout carries the protocol. Print diagnostics to stderr only.
