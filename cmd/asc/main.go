@@ -52,7 +52,7 @@ func run(args []string, stdout, stderr io.Writer) error {
 	case "mcp":
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 		defer stop()
-		return mcpserver.Serve(ctx, version)
+		return mcpserver.Serve(ctx, mcpConfig(version, os.Getenv(envOpItemID)))
 	case "version":
 		_, _ = fmt.Fprintln(stdout, version)
 		return nil
