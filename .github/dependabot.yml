@@ -8,6 +8,11 @@ updates:
     directory: /
     schedule:
       interval: daily
+    # go.mod marks Go tools as indirect, which Dependabot skips by default.
+    # allow replaces the default, so direct dependencies are listed again.
+    allow:
+      - dependency-type: direct
+      - dependency-name: golang.org/x/vuln
   - package-ecosystem: github-actions
     directory: /
     schedule:

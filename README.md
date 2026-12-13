@@ -73,7 +73,7 @@ Then ask Claude to run `auth_status`. 1Password may ask for Touch ID on the firs
 - `.github/workflows/vulncheck.yml`: govulncheck every day
 - `.github/workflows/release.yml`: on each push to `main`, a "Next release" issue collects unreleased changes. Comment `/release` on it to create the tag and GitHub Release. Only Go code changes count; docs, CI and tooling files are excluded. See [release-workflows](https://github.com/yu-fukunaga/release-workflows).
 - golangci-lint is pinned in `Dockerfile.tools`. The image is never built or run; Dependabot updates the version.
-- govulncheck is pinned as a Go tool in `go.mod` and upgraded by hand with `make upgrade-tools`.
+- govulncheck is pinned as a Go tool in `go.mod`; Dependabot updates it. `go.mod` marks tools as indirect, so `.github/dependabot.yml` allows it by name. `make upgrade-tools` upgrades it by hand.
 
 ## Layout
 
