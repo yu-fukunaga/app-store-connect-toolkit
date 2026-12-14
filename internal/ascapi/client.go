@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 )
 
@@ -70,23 +71,36 @@ func (e *APIError) Error() string {
 // reloads the credentials, signs a fresh token and tries once more, in case
 // the cached token or key ID was rejected (a clock jump, a rotated key).
 func (c *Client) Get(ctx context.Context, path string, query url.Values, out any) error {
-	err := c.get(ctx, path, query, out)
+	u := c.BaseURL + path
+	if len(query) > 0 {
+		u += "?" + query.Encode()
+	}
+	return c.getURL(ctx, u, out)
+}
+
+// getNext follows a links.next URL from an earlier response. It only goes
+// to BaseURL, so the token is never sent to another host.
+func (c *Client) getNext(ctx context.Context, next string, out any) error {
+	if !strings.HasPrefix(next, c.BaseURL+"/") {
+		return fmt.Errorf("refusing to follow a next link outside %s: %q", c.BaseURL, next)
+	}
+	return c.getURL(ctx, next, out)
+}
+
+func (c *Client) getURL(ctx context.Context, u string, out any) error {
+	err := c.get(ctx, u, out)
 	var apiErr *APIError
 	if errors.As(err, &apiErr) && apiErr.Status == http.StatusUnauthorized {
 		c.Tokens.Invalidate()
-		err = c.get(ctx, path, query, out)
+		err = c.get(ctx, u, out)
 	}
 	return err
 }
 
-func (c *Client) get(ctx context.Context, path string, query url.Values, out any) error {
+func (c *Client) get(ctx context.Context, u string, out any) error {
 	token, err := c.Tokens.Token(ctx)
 	if err != nil {
 		return err
-	}
-	u := c.BaseURL + path
-	if len(query) > 0 {
-		u += "?" + query.Encode()
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 	if err != nil {

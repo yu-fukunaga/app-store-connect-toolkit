@@ -2,7 +2,6 @@ package mcpserver
 
 import (
 	"context"
-	"errors"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -21,13 +20,11 @@ func addAuthStatus(s *mcp.Server, cfg Config) {
 		Description: "Check that the App Store Connect API key works by making one read-only request, and report how many apps it can see.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, _ struct{}) (*mcp.CallToolResult, AuthStatusOutput, error) {
-		if cfg.ASC == nil {
-			if cfg.ASCUnavailable != nil {
-				return nil, AuthStatusOutput{}, cfg.ASCUnavailable
-			}
-			return nil, AuthStatusOutput{}, errors.New("the App Store Connect API is not configured")
+		c, err := cfg.client()
+		if err != nil {
+			return nil, AuthStatusOutput{}, err
 		}
-		st, err := cfg.ASC.CheckAuth(ctx)
+		st, err := c.CheckAuth(ctx)
 		if err != nil {
 			return nil, AuthStatusOutput{}, err
 		}

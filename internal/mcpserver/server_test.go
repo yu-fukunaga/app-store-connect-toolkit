@@ -51,7 +51,7 @@ func TestListTools(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if names := toolNames(res.Tools); names != "auth_status,echo" {
+	if names := toolNames(res.Tools); names != "auth_status,echo,get_testflight_crash_log,get_xcode_cloud_logs,get_xcode_cloud_run,list_app_store_versions,list_apps,list_beta_groups,list_builds,list_customer_reviews,list_review_submissions,list_testflight_feedback,list_xcode_cloud_runs,list_xcode_cloud_workflows" {
 		t.Fatalf("tools = %s", names)
 	}
 }
