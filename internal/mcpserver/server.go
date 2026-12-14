@@ -53,6 +53,7 @@ func New(cfg Config) *mcp.Server {
 	})
 
 	addAuthStatus(s, cfg)
+	addReadTools(s, cfg)
 
 	return s
 }

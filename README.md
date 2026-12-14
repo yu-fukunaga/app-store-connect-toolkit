@@ -6,7 +6,26 @@
 
 One Go binary, `asc`, that is both a CLI and an MCP server.
 The MCP server calls the App Store Connect API; the CLI does not.
-Right now the tools are `echo` (a sample) and `auth_status` (checks the API key).
+The MCP tools, all read-only:
+
+| Tool | What it returns |
+| --- | --- |
+| `auth_status` | Checks the API key and counts the apps it can see |
+| `list_apps` | Apps with their IDs and bundle IDs (other tools take the app ID) |
+| `list_builds` | An app's uploaded builds as TestFlight shows them: version, build number, processing state, expiry, TestFlight states, groups |
+| `list_beta_groups` | An app's TestFlight groups: internal or external, public link, feedback on or off |
+| `list_testflight_feedback` | Tester feedback from TestFlight: comments with screenshots, or crash reports (device, OS, build) |
+| `get_testflight_crash_log` | The log of one TestFlight crash report (up to 64 KiB) |
+| `list_xcode_cloud_workflows` | An app's Xcode Cloud workflows with their IDs |
+| `list_xcode_cloud_runs` | Xcode Cloud build runs of an app or one workflow: branch, commit, status, issue counts, uploaded builds |
+| `get_xcode_cloud_run` | One run's actions with their errors, warnings and failed tests (up to 50 of each per action) |
+| `get_xcode_cloud_logs` | One action's log bundle: the list of files, or the last 64 KiB of one file |
+| `list_app_store_versions` | An app's App Store versions: review and release state, build, phased release |
+| `list_review_submissions` | An app's submissions to App Review and their state |
+| `list_customer_reviews` | An app's App Store reviews: rating, title, text, territory, the developer's reply (can filter by stars) |
+| `echo` | A sample for checking the MCP connection |
+
+Lists return 20 items by default (`limit` up to 200) and say whether there are more.
 
 ## Requirements
 
@@ -51,6 +70,16 @@ claude mcp add --scope user AppStoreConnect -e ASC_OP_ITEM_ID=<item ID> -- "$HOM
 Put the server name before `-e`: `-e` takes every following `KEY=value`. The item ID is not a secret.
 Then ask Claude to run `auth_status`. 1Password may ask for Touch ID on the first call.
 
+While changing the tools, register it with `mcp --dev` instead:
+
+```sh
+claude mcp add --scope user AppStoreConnect -e ASC_OP_ITEM_ID=<item ID> -- "$HOME/go/bin/asc" mcp --dev
+```
+
+Then `make install` is enough: the server restarts with the new build and Claude reloads the tool list, with no reconnect.
+`--dev` runs a small proxy that keeps the connection to Claude and runs `asc mcp` as a child. It never reads the key; the child does, so a new build reads it again from 1Password on its first API call.
+A change to the proxy itself (`internal/devproxy`) still needs a reconnect.
+
 ## Development
 
 `make help` lists all targets.
@@ -79,10 +108,11 @@ Then ask Claude to run `auth_status`. 1Password may ask for Touch ID on the firs
 
 | Path | Role |
 | --- | --- |
-| `cmd/asc` | Entry point: `echo`, `mcp`, `version`. Wires the parts: reads `ASC_OP_ITEM_ID` and turns the 1Password item into API credentials |
+| `cmd/asc` | Entry point: `echo`, `mcp` (`--dev`), `version`. Wires the parts: reads `ASC_OP_ITEM_ID` and turns the 1Password item into API credentials |
 | `internal/echo` | Logic shared by the CLI and the MCP tool |
-| `internal/ascapi` | App Store Connect API client: ES256 JWT signing (standard library only) and token reuse. Takes a credentials loader; knows nothing about 1Password or the environment |
+| `internal/ascapi` | App Store Connect API client: ES256 JWT signing (standard library only), token reuse, and the read calls behind the tools. Takes a credentials loader; knows nothing about 1Password or the environment |
 | `internal/onepassword` | Generic 1Password CLI (`op`) wrapper: read an item, read a secret |
 | `internal/mcpserver` | MCP tool definitions (official Go SDK). Gets the API client from `cmd/asc` |
+| `internal/devproxy` | `asc mcp --dev`: keeps the stdio connection, restarts the server when the binary changes and replays the handshake |
 
 On the stdio transport, stdout carries the protocol. Print diagnostics to stderr only.
