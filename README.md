@@ -70,6 +70,16 @@ claude mcp add --scope user AppStoreConnect -e ASC_OP_ITEM_ID=<item ID> -- "$HOM
 Put the server name before `-e`: `-e` takes every following `KEY=value`. The item ID is not a secret.
 Then ask Claude to run `auth_status`. 1Password may ask for Touch ID on the first call.
 
+While changing the tools, register it with `mcp --dev` instead:
+
+```sh
+claude mcp add --scope user AppStoreConnect -e ASC_OP_ITEM_ID=<item ID> -- "$HOME/go/bin/asc" mcp --dev
+```
+
+Then `make install` is enough: the server restarts with the new build and Claude reloads the tool list, with no reconnect.
+`--dev` runs a small proxy that keeps the connection to Claude and runs `asc mcp` as a child. It never reads the key; the child does, so a new build reads it again from 1Password on its first API call.
+A change to the proxy itself (`internal/devproxy`) still needs a reconnect.
+
 ## Development
 
 `make help` lists all targets.
@@ -98,10 +108,11 @@ Then ask Claude to run `auth_status`. 1Password may ask for Touch ID on the firs
 
 | Path | Role |
 | --- | --- |
-| `cmd/asc` | Entry point: `echo`, `mcp`, `version`. Wires the parts: reads `ASC_OP_ITEM_ID` and turns the 1Password item into API credentials |
+| `cmd/asc` | Entry point: `echo`, `mcp` (`--dev`), `version`. Wires the parts: reads `ASC_OP_ITEM_ID` and turns the 1Password item into API credentials |
 | `internal/echo` | Logic shared by the CLI and the MCP tool |
 | `internal/ascapi` | App Store Connect API client: ES256 JWT signing (standard library only), token reuse, and the read calls behind the tools. Takes a credentials loader; knows nothing about 1Password or the environment |
 | `internal/onepassword` | Generic 1Password CLI (`op`) wrapper: read an item, read a secret |
 | `internal/mcpserver` | MCP tool definitions (official Go SDK). Gets the API client from `cmd/asc` |
+| `internal/devproxy` | `asc mcp --dev`: keeps the stdio connection, restarts the server when the binary changes and replays the handshake |
 
 On the stdio transport, stdout carries the protocol. Print diagnostics to stderr only.

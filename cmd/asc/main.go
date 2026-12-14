@@ -2,6 +2,7 @@
 //
 //	asc echo [--upper] <text>   run the sample logic from the terminal
 //	asc mcp                     serve MCP over stdio (started by Claude)
+//	asc mcp --dev               the same, restarting on each new install
 package main
 
 import (
@@ -52,6 +53,17 @@ func run(args []string, stdout, stderr io.Writer) error {
 	case "mcp":
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 		defer stop()
+		fs := flag.NewFlagSet("mcp", flag.ContinueOnError)
+		dev := fs.Bool("dev", false, "restart the server whenever the asc binary is reinstalled")
+		if err := fs.Parse(args[1:]); err != nil {
+			return err
+		}
+		if fs.NArg() > 0 {
+			return fmt.Errorf("mcp: unexpected argument %q (flags start with -, as in --dev)", fs.Arg(0))
+		}
+		if *dev {
+			return runDevProxy(ctx, stdout, stderr)
+		}
 		return mcpserver.Serve(ctx, mcpConfig(version, os.Getenv(envOpItemID)))
 	case "version":
 		_, _ = fmt.Fprintln(stdout, version)
@@ -83,7 +95,8 @@ func usage(w io.Writer) {
 
 commands:
   echo [--upper] <text>   print the text (sample command)
-  mcp                     run as an MCP server over stdio
+  mcp [--dev]             run as an MCP server over stdio; --dev restarts it
+                          whenever asc is reinstalled (make install)
   version                 print the version
 `)
 }

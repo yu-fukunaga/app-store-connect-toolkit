@@ -16,3 +16,10 @@ func TestVersionCommandPrintsBuildVersion(t *testing.T) {
 		t.Fatalf("version printed %q, build info says %q", got, buildVersion())
 	}
 }
+
+func TestMCPRejectsStrayArguments(t *testing.T) {
+	var out, errOut strings.Builder
+	if err := run([]string{"mcp", "dev"}, &out, &errOut); err == nil || !strings.Contains(err.Error(), `"dev"`) {
+		t.Fatalf("err = %v", err)
+	}
+}
