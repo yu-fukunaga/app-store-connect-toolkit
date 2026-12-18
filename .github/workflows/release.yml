@@ -18,7 +18,7 @@ jobs:
         :(exclude)README.md
         :(exclude).github
         :(exclude)Makefile
-        :(exclude)Dockerfile.tools
+        :(exclude)tools
         :(exclude).pre-commit-config.yaml
         :(exclude).gitignore
   publish:

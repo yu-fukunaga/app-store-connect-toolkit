@@ -1,7 +1,8 @@
 .PHONY: help install test fmt clean setup lint vulncheck gitleaks gitleaks/git gitleaks/dir gitleaks/all pre-commit/install pre-commit/run upgrade-tools
 
-# The golangci-lint version is pinned in ./Dockerfile.tools (Dependabot updates it).
-GOLANGCI_LINT_VERSION := $(shell sed -n 's/^FROM golangci\/golangci-lint:\(v[^ ]*\).*/\1/p' Dockerfile.tools)
+# golangci-lint is pinned as a Go tool in its own module, tools/golangci-lint
+# (Dependabot updates it), so its dependencies stay out of this module's go.mod.
+GOLANGCI_LINT_DIR := tools/golangci-lint
 GOLANGCI_LINT := $(CURDIR)/bin/golangci-lint
 
 help: ## Show this help
@@ -16,13 +17,10 @@ test: ## Run tests
 fmt: ## Format code
 	gofmt -w .
 
-setup: ## Install golangci-lint into ./bin (version from Dockerfile.tools)
-	@test -n "$(GOLANGCI_LINT_VERSION)" || { echo "version not found in Dockerfile.tools" >&2; exit 1; }
-	@if [ "$$($(GOLANGCI_LINT) version --short 2>/dev/null)" != "$(GOLANGCI_LINT_VERSION:v%=%)" ]; then \
-		mkdir -p $(CURDIR)/bin && \
-		curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/$(GOLANGCI_LINT_VERSION)/install.sh -o $(CURDIR)/bin/install.sh && \
-		sh $(CURDIR)/bin/install.sh -b $(CURDIR)/bin $(GOLANGCI_LINT_VERSION); \
-	fi
+setup: $(GOLANGCI_LINT) ## Build golangci-lint into ./bin (version from tools/golangci-lint/go.mod)
+
+$(GOLANGCI_LINT): $(GOLANGCI_LINT_DIR)/go.mod $(GOLANGCI_LINT_DIR)/go.sum
+	cd $(GOLANGCI_LINT_DIR) && go build -o $(CURDIR)/bin/ tool
 
 lint: setup ## Run golangci-lint (gosec enabled)
 	$(GOLANGCI_LINT) run --enable=gosec
@@ -47,8 +45,10 @@ pre-commit/install: ## Install the pre-commit hooks
 pre-commit/run: ## Run all hooks on all files
 	pre-commit run --all-files
 
-upgrade-tools: ## Upgrade Go tools in go.mod (run manually, then commit the diff)
+upgrade-tools: ## Upgrade Go tools (run manually, then commit the diff)
 	go get -tool golang.org/x/vuln/cmd/govulncheck@latest
+	go mod tidy
+	cd $(GOLANGCI_LINT_DIR) && go get -tool github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest && go mod tidy
 
 clean: ## Remove ./bin
 	rm -rf bin
