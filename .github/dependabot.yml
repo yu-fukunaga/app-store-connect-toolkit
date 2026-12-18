@@ -1,9 +1,5 @@
 version: 2
 updates:
-  - package-ecosystem: docker
-    directory: /
-    schedule:
-      interval: daily
   - package-ecosystem: gomod
     directory: /
     schedule:
@@ -13,6 +9,14 @@ updates:
     allow:
       - dependency-type: direct
       - dependency-name: golang.org/x/vuln
+  # golangci-lint lives in its own module so its many dependencies stay out of
+  # the main go.mod. Only golangci-lint itself is updated; the rest follow it.
+  - package-ecosystem: gomod
+    directory: /tools/golangci-lint
+    schedule:
+      interval: daily
+    allow:
+      - dependency-name: github.com/golangci/golangci-lint/v2
   - package-ecosystem: github-actions
     directory: /
     schedule:
