@@ -38,7 +38,7 @@ repos:
         name: lint
         entry: make lint
         language: system
-        files: \.go$|^go\.(mod|sum)$|^Dockerfile\.tools$
+        files: \.go$|^go\.(mod|sum)$|^tools/golangci-lint/go\.(mod|sum)$
         pass_filenames: false
 
       - id: vulncheck

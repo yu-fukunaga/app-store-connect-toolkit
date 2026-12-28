@@ -36,8 +36,7 @@ Lists return 20 items by default (`limit` up to 200) and say whether there are m
 ## Setup
 
 ```sh
-make pre-commit/install   # enable the git hooks (once per clone)
-make install              # install asc to ~/go/bin
+make setup   # once per clone: enable the git hooks and install asc to ~/go/bin
 ```
 
 Run `make install` again after changing the code.
@@ -87,22 +86,20 @@ A change to the proxy itself (`internal/devproxy`) still needs a reconnect.
 | Command | What it does |
 | --- | --- |
 | `make test` | Run tests |
-| `make lint` | Run golangci-lint with gosec (installed into `./bin`) |
+| `make lint` | Run golangci-lint with gosec |
 | `make vulncheck` | Run govulncheck |
 | `make gitleaks` | Scan staged changes for secrets |
 | `make gitleaks/git` | Scan commit history for secrets |
 | `make gitleaks/dir` | Scan all files for secrets |
 | `make gitleaks/all` | Both of the above |
-| `make pre-commit/run` | Run all hooks on all files |
-| `make upgrade-tools` | Upgrade govulncheck in `go.mod` |
 
 ## CI and updates
 
 - `.github/workflows/ci.yml`: test, lint and govulncheck on pull requests and pushes to `main`
 - `.github/workflows/vulncheck.yml`: govulncheck every day
 - `.github/workflows/release.yml`: on each push to `main`, a "Next release" issue collects unreleased changes. Comment `/release` on it to create the tag and GitHub Release. Only Go code changes count; docs, CI and tooling files are excluded. See [release-workflows](https://github.com/yu-fukunaga/release-workflows).
-- golangci-lint is pinned in `Dockerfile.tools`. The image is never built or run; Dependabot updates the version.
-- govulncheck is pinned as a Go tool in `go.mod`; Dependabot updates it. `go.mod` marks tools as indirect, so `.github/dependabot.yml` allows it by name. `make upgrade-tools` upgrades it by hand.
+- golangci-lint is pinned as a Go tool in its own module, `tools/golangci-lint/go.mod`, so its many dependencies stay out of the main `go.mod`. `make lint` runs it with `go tool -modfile`. Dependabot updates only golangci-lint itself there.
+- govulncheck is pinned as a Go tool in `go.mod`; Dependabot updates it. `go.mod` marks tools as indirect, so `.github/dependabot.yml` allows it by name.
 
 ## Layout
 
