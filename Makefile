@@ -1,4 +1,4 @@
-.PHONY: help install test fmt clean setup lint vulncheck gitleaks gitleaks/git gitleaks/dir gitleaks/all pre-commit/install pre-commit/run upgrade-tools
+.PHONY: help install test fmt clean setup install-tools lint vulncheck gitleaks gitleaks/git gitleaks/dir gitleaks/all pre-commit/install pre-commit/run upgrade-tools
 
 # golangci-lint is pinned as a Go tool in its own module, tools/golangci-lint
 # (Dependabot updates it), so its dependencies stay out of this module's go.mod.
@@ -17,12 +17,14 @@ test: ## Run tests
 fmt: ## Format code
 	gofmt -w .
 
-setup: $(GOLANGCI_LINT) ## Build golangci-lint into ./bin (version from tools/golangci-lint/go.mod)
+setup: install-tools ## Set up the development tools
 
-$(GOLANGCI_LINT): $(GOLANGCI_LINT_DIR)/go.mod $(GOLANGCI_LINT_DIR)/go.sum
-	cd $(GOLANGCI_LINT_DIR) && go build -o $(CURDIR)/bin/ tool
+# Always runs go build: Go's build cache skips it when nothing changed, and
+# rebuilds when the version in tools/golangci-lint/go.mod or the Go toolchain changes.
+install-tools: ## Build golangci-lint into ./bin (version from tools/golangci-lint/go.mod)
+	cd $(GOLANGCI_LINT_DIR) && GOTOOLCHAIN=auto go build -o $(CURDIR)/bin/ tool
 
-lint: setup ## Run golangci-lint (gosec enabled)
+lint: install-tools ## Run golangci-lint (gosec enabled)
 	$(GOLANGCI_LINT) run --enable=gosec
 
 vulncheck: ## Check for known vulnerabilities (version pinned in go.mod)
