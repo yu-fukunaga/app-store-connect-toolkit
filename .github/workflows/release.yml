@@ -21,6 +21,7 @@ jobs:
         :(exclude)Dockerfile.tools
         :(exclude).pre-commit-config.yaml
         :(exclude).gitignore
+        :(exclude).claude
   publish:
     if: github.event_name == 'issue_comment'
     permissions:

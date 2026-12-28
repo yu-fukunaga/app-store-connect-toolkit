@@ -40,6 +40,8 @@ make pre-commit/install   # enable the git hooks (once per clone)
 make install              # install asc to ~/go/bin
 ```
 
+In Claude Code cloud sessions, `.claude/hooks/session-start.sh` does the first step: it installs pre-commit and gitleaks (versions pinned in the script) and enables the git hooks.
+
 Run `make install` again after changing the code.
 
 ## Use
